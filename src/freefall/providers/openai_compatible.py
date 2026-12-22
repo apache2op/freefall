@@ -135,7 +135,14 @@ def create(model: str, config, vendor: str = "openai-compatible") -> OpenAICompa
     key_vendor = vendor if vendor in config.key_envs else "openai-compatible"
     base_url = config.base_url(vendor)
     think_off = is_ollama(vendor, base_url) and not config.ollama_think(model)
-    return OpenAICompatibleProvider(
+    cls: type[OpenAICompatibleProvider] = OpenAICompatibleProvider
+    if vendor == "ollama" and model.lower().startswith("molmoweb"):
+        # MolmoWeb2 answers in computer_use tool calls; the adapter rewrites them
+        # as Freefall command lines (providers/molmoweb.py).
+        from .molmoweb import MolmoWebProvider
+
+        cls = MolmoWebProvider
+    return cls(
         model,
         config.api_key(key_vendor),
         base_url,
